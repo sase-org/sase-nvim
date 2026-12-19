@@ -178,11 +178,13 @@ end
 local root = vim.fn.tempname()
 vim.fn.mkdir(root .. "/.sase", "p")
 vim.fn.mkdir(root .. "/sase", "p")
+
+vim.env.SNIPSTOP_CONFIG = root .. "/snippets.yml"
 vim.fn.writefile({
-	"ace:",
-	"  snippets:",
-	"    nvim_placeholder_probe: '`<$1>`$0'",
-}, root .. "/sase/sase.yml")
+	"version: 1",
+	"snippets:",
+	"  nvim_placeholder_probe: '`<$1>`$0'",
+}, vim.env.SNIPSTOP_CONFIG)
 
 local prompt_path = root .. "/sase_prompt_placeholder_smoke.md"
 vim.fn.writefile({ "" }, prompt_path)

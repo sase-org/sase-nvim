@@ -137,8 +137,10 @@ server's standard `textDocument/definition` response.
 
 The LSP client advertises snippet-capable completion, using `cmp_nvim_lsp.default_capabilities()` when available and a
 snippet-capable fallback otherwise. Bare SASE snippet trigger prefixes can complete to `CompletionItemKind.Snippet`
-items supplied by the server. Snippets come from the same Python helper-backed registry as the prompt widget in sase's TUI,
-including `ace.snippets` and macros marked with `snippet: true` or `snippet: <trigger>`. The Lua plugin does not shell
+items supplied by the server, including braced `${1:default}` placeholders unescaped in `textEdit.newText` and suffix
+triggers such as `--` → `—`. Snippets come from the same Snipstop registry as the prompt widget in sase's TUI
+(`~/.config/snipstop/snippets.yml` plus `scopes.sase` and an opt-in project `.snipstop.yml`), overlaid on read-only
+macros marked with `snippet: true` or `snippet: <trigger>`. The Lua plugin does not shell
 out to load that registry.
 
 #### Model shortcuts
@@ -216,9 +218,9 @@ markdown `documentation` preview, with the document title on a second line.
 
 Manual smoke check (snippets):
 
-1. Add a local `sase/sase.yml` with an `ace.snippets` entry and a macro with `snippet: true`.
+1. Seed an isolated Snipstop config (`SNIPSTOP_CONFIG=<tmp>/snippets.yml`, YAML 1.2 `version: 1`, `snippets:` plus `scopes: { sase: ... }`) with word, `${1:default}`, and `--` suffix triggers, plus a macro with `snippet: true`.
 2. Open an eligible Markdown or SASE prompt buffer under that project and type the snippet trigger prefix.
-3. Invoke LSP completion, accept the snippet item, and verify Neovim expands the `$1`/`$0` tabstops.
+3. Invoke LSP completion, accept the snippet item, and verify Neovim expands the `$1`/`$0` tabstops (braced `${1:default}` keeps its default text, `--` completes to `—`).
 
 Manual smoke check (model shortcuts):
 

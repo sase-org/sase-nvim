@@ -159,15 +159,30 @@ local root = vim.fn.tempname()
 vim.fn.mkdir(root .. "/.sase", "p")
 vim.fn.mkdir(root .. "/sase", "p")
 
+vim.env.SNIPSTOP_CONFIG = root .. "/snippets.yml"
 vim.fn.writefile({
-	"ace:",
-	"  snippets:",
-	"    user_smoke: 'User $1 done$0'",
+	"version: 1",
+	"snippets:",
+	"  user_smoke: 'User $1 done$0'",
+	"  greet_smoke: 'Hello, ${1:team}!$0'",
+	'  "--":',
+	'    body: "—"',
+	"    match: suffix",
+	"    capitalize: false",
+	"scopes:",
+	"  sase:",
+	"    sase_only_smoke: 'SASE $1$0'",
+}, vim.env.SNIPSTOP_CONFIG)
+
+vim.fn.writefile({
 	"macros:",
 	"  xp_smoke:",
 	"    snippet: true",
 	"    description: Macro smoke snippet",
 	"    content: 'Macro body'",
+	"ace:",
+	"  snippets:",
+	"    legacy_smoke: 'Legacy $1$0'",
 }, root .. "/sase/sase.yml")
 
 local prompt_path = root .. "/sase_prompt_snippet_smoke.md"
@@ -191,13 +206,22 @@ end
 wait_for_client(client_id)
 
 local user_item = find_item(completion_items_for("user_"), "user_smoke")
-assert_snippet_item(user_item, "user_smoke", "User $1 done$0", "user_config")
+assert_snippet_item(user_item, "user_smoke", "User $1 done$0", "snipstop")
+
+local greet_item = find_item(completion_items_for("greet_"), "greet_smoke")
+assert_snippet_item(greet_item, "greet_smoke", "Hello, ${1:team}!$0", "snipstop")
+
+local suffix_items = completion_items_for("--")
+local suffix_item = find_item(suffix_items, "--")
+assert_snippet_item(suffix_item, "--", "—", "snipstop")
 
 local macro_item = find_item(completion_items_for("xp_"), "xp_smoke")
--- The `detail` carries the definition kind on the server wire, which stays on
--- the legacy spelling until the sase-core contract flip.
--- legacy xprompt spelling; retired alias, always accepted
-assert_snippet_item(macro_item, "xp_smoke", "Macro body$0", "xprompt")
+assert_snippet_item(macro_item, "xp_smoke", "Macro body$0", "macro")
+
+local legacy_items = completion_items_for("legacy_")
+if find_item(legacy_items, "legacy_smoke") then
+	fail("legacy ace.snippets entry was returned after Snipstop cutover")
+end
 
 local client = vim.lsp.get_client_by_id(client_id)
 if client and client.stop then
